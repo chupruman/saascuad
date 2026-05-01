@@ -1,0 +1,58 @@
+# SaaSCUAD Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Core dependencies
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# PDF processing
+pymupdf>=1.23.0
+pdfplumber>=0.10.0
+pypdf2>=3.0.0
+
+# Text extraction & NLP
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+spacy>=3.7.0
+
+# ML & transformers
+transformers>=4.35.0
+torch>=2.1.0
+scikit-learn>=1.3.0
+
+# Database
+psycopg2-binary>=2.9.9
+sqlalchemy>=2.0.0
+
+# API & Web
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+
+# Data validation
+jsonschema>=4.20.0
+
+# Logging & monitoring
+loguru>=0.7.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Code quality
+black>=23.11.0
+flake8>=6.1.0
+mypy>=1.7.0
+
+# Jupyter (for analysis)
+jupyter>=1.0.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Optional: OCR for scanned PDFs
+# pytesseract>=0.3.10
+# Pillow>=10.1.0

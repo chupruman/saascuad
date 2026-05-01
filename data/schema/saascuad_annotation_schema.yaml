@@ -1,0 +1,603 @@
+# SaaSCUAD Annotation Schema v1.0
+# Comprehensive pricing categories for SaaS contract analysis
+# Based on enterprise software pricing patterns (Salesforce, Snowflake, AWS, etc.)
+
+version: "1.0"
+last_updated: "2026-05-01"
+
+# ==============================================================================
+# PRICING CATEGORIES - Primary extraction targets
+# ==============================================================================
+
+categories:
+  
+  # --------------------------------------------------------------------------
+  # 1. CORE PRICING STRUCTURE
+  # --------------------------------------------------------------------------
+  
+  - category_id: "base_license_fee"
+    name: "Base License Fee"
+    description: "The fundamental per-unit cost for software licenses"
+    extraction_targets:
+      - unit_price: "numeric value"
+      - unit_type: "per user | per seat | per core | per instance | per GB | per TB"
+      - billing_frequency: "monthly | quarterly | annual"
+      - product_sku: "specific product/edition name"
+      - currency: "USD | EUR | GBP | etc."
+    examples:
+      - text: "Sales Cloud Enterprise Edition at $165 per user per month"
+        extracted:
+          unit_price: 165
+          unit_type: "per user"
+          billing_frequency: "monthly"
+          product_sku: "Sales Cloud Enterprise Edition"
+          currency: "USD"
+      - text: "Snowflake Standard Edition compute at $2.00 per credit"
+        extracted:
+          unit_price: 2.00
+          unit_type: "per credit"
+          product_sku: "Snowflake Standard Edition"
+          currency: "USD"
+    
+    annotation_guidelines: |
+      - Always extract the actual negotiated price, not list price (unless specified)
+      - If multiple tiers exist, annotate each separately
+      - Include product edition/tier in product_sku
+      - Convert annual to monthly if needed for consistency
+    
+    common_variations:
+      - "per named user per annum"
+      - "per concurrent user license"
+      - "per active user per month"
+      - "subscription fee of [X] per seat"
+  
+  - category_id: "platform_fee"
+    name: "Platform/Base Fee"
+    description: "Fixed recurring cost independent of usage or user count"
+    extraction_targets:
+      - amount: "numeric value"
+      - billing_frequency: "monthly | quarterly | annual"
+      - description: "what the fee covers"
+    examples:
+      - text: "Monthly platform fee of $5,000 for infrastructure access"
+        extracted:
+          amount: 5000
+          billing_frequency: "monthly"
+          description: "infrastructure access"
+    annotation_guidelines: |
+      - Distinguish from usage-based fees (platform fee is fixed)
+      - Common in enterprise SaaS with minimum commitments
+      - Often waived if usage exceeds certain threshold
+
+  - category_id: "implementation_fee"
+    name: "Implementation/Onboarding Fee"
+    description: "One-time setup, implementation, or onboarding charges"
+    extraction_targets:
+      - amount: "numeric value"
+      - payment_terms: "upfront | milestone-based | upon completion"
+      - services_included: "list of deliverables"
+    examples:
+      - text: "One-time implementation fee of $25,000 payable upon project completion"
+        extracted:
+          amount: 25000
+          payment_terms: "upon completion"
+    annotation_guidelines: |
+      - Clearly one-time, not recurring
+      - Sometimes negotiable or waived
+      - Track if professional services are bundled
+
+  - category_id: "maintenance_support_fee"
+    name: "Annual Maintenance & Support Fee"
+    description: "Recurring fee for software maintenance, updates, and support"
+    extraction_targets:
+      - amount_or_percentage: "numeric value or % of license fee"
+      - support_tier: "basic | standard | premium | 24/7"
+      - included_services: "list"
+    examples:
+      - text: "Annual support and maintenance at 22% of license fees"
+        extracted:
+          amount_or_percentage: "22%"
+          support_tier: "standard"
+      - text: "Premium support at $50 per user per year with 24/7 coverage"
+        extracted:
+          amount_or_percentage: 50
+          support_tier: "premium"
+          included_services: ["24/7 coverage"]
+    annotation_guidelines: |
+      - Common in on-premise software (Oracle, SAP)
+      - Usually 18-22% of license cost
+      - Note if support tier can be downgraded
+
+  # --------------------------------------------------------------------------
+  # 2. USAGE-BASED PRICING
+  # --------------------------------------------------------------------------
+
+  - category_id: "compute_pricing"
+    name: "Compute/Processing Costs"
+    description: "Charges based on computational resources consumed"
+    extraction_targets:
+      - unit_price: "numeric value"
+      - unit_type: "per credit | per hour | per vCPU | per core-hour"
+      - resource_type: "CPU | GPU | serverless function"
+    examples:
+      - text: "Compute costs at $40 per credit for standard warehouse size"
+        extracted:
+          unit_price: 40
+          unit_type: "per credit"
+          resource_type: "standard warehouse"
+    annotation_guidelines: |
+      - Common in cloud data platforms (Snowflake, Databricks)
+      - Watch for tiered pricing based on commitment
+      - Note if prepaid credits receive discounts
+
+  - category_id: "storage_pricing"
+    name: "Storage Costs"
+    description: "Charges for data storage"
+    extraction_targets:
+      - unit_price: "numeric value"
+      - unit_type: "per GB | per TB | per month"
+      - storage_type: "hot | cold | archive"
+    examples:
+      - text: "Storage charged at $23 per TB per month for active data"
+        extracted:
+          unit_price: 23
+          unit_type: "per TB per month"
+          storage_type: "active"
+
+  - category_id: "api_pricing"
+    name: "API Call Pricing"
+    description: "Costs per API request or transaction"
+    extraction_targets:
+      - unit_price: "numeric value"
+      - unit_type: "per 1000 calls | per million requests"
+      - api_type: "REST | GraphQL | Streaming"
+      - included_quota: "numeric value"
+    examples:
+      - text: "API calls at $0.05 per 1,000 requests above 10M monthly quota"
+        extracted:
+          unit_price: 0.05
+          unit_type: "per 1000 requests"
+          included_quota: 10000000
+
+  - category_id: "overage_rate"
+    name: "Overage Charges"
+    description: "Penalty or additional cost for exceeding committed usage"
+    extraction_targets:
+      - rate_multiplier: "numeric (e.g., 1.5x for 150% of standard)"
+      - applies_to: "users | storage | API calls | compute"
+      - overage_threshold: "numeric value"
+    examples:
+      - text: "Usage exceeding committed amounts billed at 1.5x standard rates"
+        extracted:
+          rate_multiplier: 1.5
+          applies_to: "all usage"
+    annotation_guidelines: |
+      - Critical for cost modeling
+      - Sometimes capped at 2x or waived with notification
+      - Distinguish from tiered pricing vs penalty pricing
+
+  # --------------------------------------------------------------------------
+  # 3. DISCOUNTS & CONCESSIONS
+  # --------------------------------------------------------------------------
+
+  - category_id: "volume_discount"
+    name: "Volume Discount Tiers"
+    description: "Discounts based on quantity of licenses/usage purchased"
+    extraction_targets:
+      - threshold: "numeric quantity"
+      - discount_amount: "numeric value"
+      - discount_type: "percentage | fixed_amount | per_unit_reduction"
+      - cumulative: "boolean (does it stack with other discounts)"
+    examples:
+      - text: "5% additional discount for quantities exceeding 500 users"
+        extracted:
+          threshold: 500
+          discount_amount: 5
+          discount_type: "percentage"
+          cumulative: true
+      - text: "Users 501-1000 priced at $155 (vs $165 base)"
+        extracted:
+          threshold: 501
+          discount_amount: 10
+          discount_type: "per_unit_reduction"
+    annotation_guidelines: |
+      - Watch for tiered vs bracket pricing
+      - Tiered = discount applies to ALL units once threshold hit
+      - Bracket = discount only applies to units ABOVE threshold
+      - Be explicit about which model is used
+
+  - category_id: "multi_year_discount"
+    name: "Multi-Year Commitment Discount"
+    description: "Discount for committing to longer contract terms"
+    extraction_targets:
+      - term_length: "numeric (months)"
+      - discount_amount: "numeric value"
+      - discount_type: "percentage | fixed_amount"
+      - prepayment_required: "boolean"
+    examples:
+      - text: "3-year commitment receives 8% discount with annual prepayment"
+        extracted:
+          term_length: 36
+          discount_amount: 8
+          discount_type: "percentage"
+          prepayment_required: true
+    annotation_guidelines: |
+      - Note if discount is per-year or one-time
+      - Track whether price is locked or escalates
+      - Important for TCO calculations
+
+  - category_id: "early_adopter_discount"
+    name: "Early Adopter/Launch Discount"
+    description: "Promotional pricing for new products or early customers"
+    extraction_targets:
+      - discount_amount: "numeric value"
+      - expiration_date: "date or contract anniversary"
+      - price_protection: "boolean (locked forever vs temporary)"
+    examples:
+      - text: "Early adopter pricing of 20% discount locked for contract term"
+        extracted:
+          discount_amount: 20
+          price_protection: true
+
+  - category_id: "competitive_displacement_discount"
+    name: "Competitive Replacement Discount"
+    description: "Discount for switching from a competitor"
+    extraction_targets:
+      - competitor_name: "string"
+      - discount_amount: "numeric value"
+      - proof_required: "boolean"
+    examples:
+      - text: "15% Oracle displacement discount upon proof of migration"
+        extracted:
+          competitor_name: "Oracle"
+          discount_amount: 15
+          proof_required: true
+
+  - category_id: "nonprofit_education_discount"
+    name: "Non-Profit/Education Discount"
+    description: "Special pricing for non-profit organizations or educational institutions"
+    extraction_targets:
+      - discount_amount: "numeric value"
+      - organization_type: "nonprofit | education | government"
+      - verification_required: "boolean"
+    examples:
+      - text: "Qualified educational institutions receive 25% discount"
+        extracted:
+          discount_amount: 25
+          organization_type: "education"
+          verification_required: true
+
+  - category_id: "total_effective_discount"
+    name: "Total Effective Discount"
+    description: "Aggregate discount from list price after all concessions"
+    extraction_targets:
+      - list_price: "numeric (if stated)"
+      - negotiated_price: "numeric"
+      - effective_discount_pct: "numeric (calculated)"
+      - discount_components: "list of discount types applied"
+    examples:
+      - text: "Final pricing of $155/user/month (vs $200 list) includes 10% volume + 8% multi-year + 5% early adopter"
+        extracted:
+          list_price: 200
+          negotiated_price: 155
+          effective_discount_pct: 22.5
+          discount_components: ["volume_discount", "multi_year_discount", "early_adopter_discount"]
+    annotation_guidelines: |
+      - This is your KEY metric for benchmarking
+      - Calculate: (list_price - negotiated_price) / list_price * 100
+      - Note if discounts are multiplicative vs additive
+
+  # --------------------------------------------------------------------------
+  # 4. CONTRACT TERMS & CONDITIONS
+  # --------------------------------------------------------------------------
+
+  - category_id: "contract_term"
+    name: "Contract Term Length"
+    description: "Duration of the contract commitment"
+    extraction_targets:
+      - term_length: "numeric (months)"
+      - start_date: "date"
+      - end_date: "date"
+      - renewal_type: "auto-renew | manual | expires"
+    examples:
+      - text: "Initial term of 36 months commencing January 1, 2024, auto-renewing annually"
+        extracted:
+          term_length: 36
+          start_date: "2024-01-01"
+          renewal_type: "auto-renew"
+
+  - category_id: "auto_renewal_terms"
+    name: "Auto-Renewal Provisions"
+    description: "Automatic renewal conditions and notification requirements"
+    extraction_targets:
+      - auto_renew: "boolean"
+      - renewal_term_length: "numeric (months)"
+      - notice_period: "numeric (days)"
+      - price_increase_cap: "numeric (percentage)"
+    examples:
+      - text: "Automatically renews for successive 12-month periods unless terminated with 90 days notice; pricing may increase up to 5% annually"
+        extracted:
+          auto_renew: true
+          renewal_term_length: 12
+          notice_period: 90
+          price_increase_cap: 5
+    annotation_guidelines: |
+      - Critical for TCO - auto-renewal often includes price increases
+      - Note if renewal is at "then-current rates" (risky) vs locked
+      - Some contracts cap annual increases (3-5% typical)
+
+  - category_id: "payment_terms"
+    name: "Payment Schedule & Terms"
+    description: "When and how payments are made"
+    extraction_targets:
+      - payment_frequency: "annual | quarterly | monthly | upfront"
+      - payment_method: "wire | check | credit card | ACH"
+      - payment_due: "net 30 | net 60 | upon receipt"
+      - prepayment_discount: "numeric (if applicable)"
+    examples:
+      - text: "Annual payment in advance due net 30 from invoice date; 2% discount for payment within 10 days"
+        extracted:
+          payment_frequency: "annual"
+          payment_due: "net 30"
+          prepayment_discount: 2
+
+  - category_id: "price_escalation"
+    name: "Price Escalation/Protection Clauses"
+    description: "How pricing changes over the contract term"
+    extraction_targets:
+      - price_locked: "boolean"
+      - escalation_rate: "numeric (percentage)"
+      - escalation_trigger: "annual | CPI | manual negotiation"
+      - cap_on_increase: "numeric (percentage)"
+    examples:
+      - text: "Pricing fixed for initial 3-year term; thereafter subject to annual increases not to exceed 5%"
+        extracted:
+          price_locked: true
+          escalation_rate: 5
+          escalation_trigger: "annual"
+          cap_on_increase: 5
+    annotation_guidelines: |
+      - "Fixed pricing" often only applies to initial term
+      - CPI-based escalation common in long-term contracts
+      - Price protection is hugely valuable - highlight when present
+
+  - category_id: "most_favored_customer"
+    name: "Most Favored Customer (MFC) Clause"
+    description: "Guarantees customer receives vendor's best available pricing"
+    extraction_targets:
+      - mfc_included: "boolean"
+      - scope: "pricing only | terms and conditions | both"
+      - retroactive: "boolean (get refund if better deal offered elsewhere)"
+    examples:
+      - text: "Customer entitled to most favorable pricing terms offered to similarly situated customers; retroactive credit if lower pricing discovered"
+        extracted:
+          mfc_included: true
+          scope: "pricing only"
+          retroactive: true
+    annotation_guidelines: |
+      - Highly valuable clause, vendors resist including it
+      - Hard to enforce without visibility into other deals
+      - Your benchmark data makes this clause enforceable!
+
+  - category_id: "minimum_commitment"
+    name: "Minimum Purchase Commitment"
+    description: "Minimum spend or usage commitment regardless of actual usage"
+    extraction_targets:
+      - commitment_amount: "numeric"
+      - commitment_type: "users | dollars | usage units"
+      - commitment_period: "annual | contract term | quarterly"
+      - true_up_frequency: "annual | quarterly | contract end"
+    examples:
+      - text: "Minimum annual commitment of 500 users with quarterly true-up"
+        extracted:
+          commitment_amount: 500
+          commitment_type: "users"
+          commitment_period: "annual"
+          true_up_frequency: "quarterly"
+    annotation_guidelines: |
+      - Major cost driver if actual usage < commitment
+      - Note if unused commitment rolls over or expires
+      - True-up = reconciliation where customer pays for shortfall
+
+  - category_id: "unused_credits_policy"
+    name: "Unused Credits/Prepayment Policy"
+    description: "What happens to unused prepaid credits or capacity"
+    extraction_targets:
+      - credits_expire: "boolean"
+      - expiration_period: "numeric (months)"
+      - rollover_allowed: "boolean"
+      - refundable: "boolean"
+    examples:
+      - text: "Prepaid credits expire 12 months from purchase; no rollover or refunds"
+        extracted:
+          credits_expire: true
+          expiration_period: 12
+          rollover_allowed: false
+          refundable: false
+
+  # --------------------------------------------------------------------------
+  # 5. PROFESSIONAL SERVICES
+  # --------------------------------------------------------------------------
+
+  - category_id: "professional_services_rate"
+    name: "Professional Services Hourly/Daily Rate"
+    description: "Cost for consulting, implementation, or professional services"
+    extraction_targets:
+      - rate: "numeric"
+      - rate_type: "hourly | daily | project-based"
+      - service_type: "implementation | consulting | training | custom development"
+      - included_hours: "numeric (if bundled)"
+    examples:
+      - text: "Professional services at $250/hour; 40 hours included in implementation package"
+        extracted:
+          rate: 250
+          rate_type: "hourly"
+          service_type: "implementation"
+          included_hours: 40
+
+  - category_id: "training_services"
+    name: "Training Services Cost"
+    description: "Charges for user training or enablement"
+    extraction_targets:
+      - cost_per_session: "numeric"
+      - session_type: "onsite | virtual | recorded"
+      - max_attendees: "numeric"
+      - included_sessions: "numeric"
+    examples:
+      - text: "Virtual training sessions at $2,500 each for up to 25 attendees; 2 sessions included"
+        extracted:
+          cost_per_session: 2500
+          session_type: "virtual"
+          max_attendees: 25
+          included_sessions: 2
+
+  - category_id: "premium_support_cost"
+    name: "Premium/Enhanced Support Cost"
+    description: "Cost for upgraded support beyond standard (24/7, dedicated CSM, faster SLA)"
+    extraction_targets:
+      - cost: "numeric or percentage"
+      - billing_frequency: "monthly | annual"
+      - sla_response_time: "string (e.g., '1 hour for P1 issues')"
+      - includes: "list (e.g., dedicated CSM, 24/7 phone support)"
+    examples:
+      - text: "Premium Support at $15,000 annually includes dedicated CSM and 1-hour P1 response SLA"
+        extracted:
+          cost: 15000
+          billing_frequency: "annual"
+          sla_response_time: "1 hour for P1 issues"
+          includes: ["dedicated CSM"]
+
+  # --------------------------------------------------------------------------
+  # 6. METADATA & CONTEXT (for benchmarking)
+  # --------------------------------------------------------------------------
+
+  - category_id: "company_size"
+    name: "Company Size Indicator"
+    description: "Number of employees, revenue, or other size metric"
+    extraction_targets:
+      - employee_count: "numeric or range"
+      - revenue: "numeric (if stated)"
+      - industry_vertical: "string"
+    examples:
+      - text: "Customer operates approximately 750 employees in financial services sector"
+        extracted:
+          employee_count: 750
+          industry_vertical: "financial services"
+    annotation_guidelines: |
+      - Critical for creating comparable benchmarks
+      - Often found in recitals/background section
+      - Sometimes inferred from minimum commitments
+
+  - category_id: "contract_execution_date"
+    name: "Contract Signature Date"
+    description: "When contract was signed (for recency weighting)"
+    extraction_targets:
+      - execution_date: "date"
+      - effective_date: "date (may differ from signature)"
+    examples:
+      - text: "Executed this 15th day of March, 2024"
+        extracted:
+          execution_date: "2024-03-15"
+    annotation_guidelines: |
+      - Essential for time-based analysis
+      - Pricing strategies change over time
+      - Weight recent deals more heavily in benchmarks
+
+  - category_id: "total_contract_value"
+    name: "Total Contract Value (TCV)"
+    description: "Total value of contract over entire term"
+    extraction_targets:
+      - tcv: "numeric"
+      - calculation_basis: "string (how TCV was calculated)"
+      - includes_services: "boolean"
+    examples:
+      - text: "Total contract value of $3,186,000 over 36-month term"
+        extracted:
+          tcv: 3186000
+          calculation_basis: "36-month term"
+    annotation_guidelines: |
+      - May need to calculate if not explicitly stated
+      - Note whether TCV includes services, support, etc.
+      - Important for deal size bucketing
+
+# ==============================================================================
+# ANNOTATION QUALITY GUIDELINES
+# ==============================================================================
+
+annotation_quality_standards:
+  
+  confidence_levels:
+    high: "Explicit statement in contract, unambiguous"
+    medium: "Implied from context, requires interpretation"
+    low: "Calculated or inferred, may be imprecise"
+  
+  required_fields_per_annotation:
+    - category_id
+    - text_span (exact quote from contract)
+    - extracted_values (structured data)
+    - annotator_confidence (high | medium | low)
+    - page_number (for reference)
+  
+  inter_annotator_agreement_target: ">80%"
+  
+  quality_control:
+    - Random 10% of annotations reviewed by senior annotator
+    - Conflicting annotations resolved through discussion
+    - Edge cases documented and added to guidelines
+    - Regular calibration sessions with annotator team
+
+# ==============================================================================
+# EXPORT FORMAT
+# ==============================================================================
+
+export_format_example:
+  contract_id: "SF_2024_001"
+  vendor: "Salesforce"
+  contract_type: "Sales Cloud Enterprise"
+  source_type: "public_procurement"
+  anonymization_level: "full"
+  
+  metadata:
+    company_size: 
+      employee_count: 750
+      industry: "financial services"
+    contract_date: "2024-03-15"
+    total_contract_value: 3186000
+    
+  annotations:
+    - category_id: "base_license_fee"
+      text_span: "Sales Cloud Enterprise Edition at $165 per user per month"
+      page_number: 3
+      extracted:
+        unit_price: 165
+        unit_type: "per user"
+        billing_frequency: "monthly"
+        product_sku: "Sales Cloud Enterprise Edition"
+        currency: "USD"
+      annotator_id: "annotator_003"
+      confidence: "high"
+      
+    - category_id: "volume_discount"
+      text_span: "For quantities exceeding 500 users, a 5% additional discount shall apply"
+      page_number: 4
+      extracted:
+        threshold: 500
+        discount_amount: 5
+        discount_type: "percentage"
+        cumulative: true
+      annotator_id: "annotator_003"
+      confidence: "high"
+      
+    - category_id: "total_effective_discount"
+      text_span: "Final negotiated pricing represents 22.5% discount from list price of $200/user/month"
+      page_number: 5
+      extracted:
+        list_price: 200
+        negotiated_price: 155
+        effective_discount_pct: 22.5
+        discount_components:
+          - "volume_discount"
+          - "multi_year_discount"
+      annotator_id: "annotator_003"
+      confidence: "high"
+      notes: "Calculated from stated list and negotiated prices"
