@@ -19,7 +19,7 @@ class SalesforceFOIAGenerator:
     
     BASE_URL = "https://api.usaspending.gov/api/v2"
     
-    def __init__(self, output_dir: str = "./foia_requests"):
+    def __init__(self, output_dir: str = "./us_foi_requests"):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(exist_ok=True, parents=True)
         
@@ -251,7 +251,7 @@ FOIA Portal: {foia_info['online']}
         
         print(f"✓ Contract data saved to {filepath}")
     
-    def generate_all_foia_requests(self, contracts: List[Dict], requester_name: str,
+    def generate_all_us_foi_requests(self, contracts: List[Dict], requester_name: str,
                                    requester_email: str, requester_org: str = None):
         """Generate all FOIA request letters"""
         print(f"\nGenerating FOIA requests for {len(contracts)} contracts...")
@@ -311,7 +311,7 @@ HOW TO SUBMIT:
 1. Go to https://www.foia.gov/
 2. Click "Submit a FOIA Request"
 3. Select the agency
-4. Copy the letter from foia_requests/letters/
+4. Copy the letter from us_foi_requests/letters/
 5. Paste and submit
 
 Files generated:
@@ -357,7 +357,7 @@ def main():
     print("GENERATING FOIA LETTERS...")
     print(f"{'='*60}")
     
-    by_agency = generator.generate_all_foia_requests(contracts, requester_name, requester_email, requester_org)
+    by_agency = generator.generate_all_us_foi_requests(contracts, requester_name, requester_email, requester_org)
     generator.create_summary(contracts, by_agency)
     
     print(f"\n{'='*60}")
@@ -367,8 +367,8 @@ def main():
     print(f"✓ Total value: ${sum(c.get('Award Amount', 0) for c in contracts):,.2f}")
     print()
     print("Next steps:")
-    print("1. Check foia_requests/QUICK_START.txt")
-    print("2. Review letters in foia_requests/letters/")
+    print("1. Check us_foi_requests/QUICK_START.txt")
+    print("2. Review letters in us_foi_requests/letters/")
     print("3. Submit at https://www.foia.gov/")
     print()
 
